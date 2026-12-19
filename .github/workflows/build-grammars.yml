@@ -38,7 +38,7 @@ jobs:
     uses: open-cli-collective/mac-relay/.github/workflows/build.yml@a7b2aa268a019092782bf5559c5aa0e85e011e23
     with:
       task: grammars
-      hosted: macos-14
+      hosted: macos-15
 
   publish:
     needs: build
