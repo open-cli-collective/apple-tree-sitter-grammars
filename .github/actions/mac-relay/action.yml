@@ -1,0 +1,58 @@
+name: Build universal grammars
+description: Compile, package and upload the grammar libraries
+inputs:
+  task:
+    description: Job name
+  parameters:
+    description: Reserved
+runs:
+  using: composite
+  steps:
+      - name: Setup Node.js (for grammars requiring generation)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.4'
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          brew install jq
+
+      - name: Make scripts executable
+        shell: bash
+        run: chmod +x scripts/*.sh
+
+      - name: Build all grammars
+        shell: bash
+        run: ./scripts/build-all.sh
+
+      - name: Generate manifest
+        shell: bash
+        run: ./scripts/generate-manifest.sh
+
+      - name: Package release artifacts
+        shell: bash
+        run: |
+          cd dist
+          for grammar_dir in */; do
+            name="${grammar_dir%/}"
+            if [ -f "${name}/${name}.dylib" ]; then
+              echo "Packaging $name..."
+              tar -czvf "${name}.tar.gz" "${name}"
+            fi
+          done
+
+      - name: List artifacts
+        shell: bash
+        run: |
+          echo "=== Release artifacts ==="
+          ls -la dist/*.tar.gz dist/manifest.json 2>/dev/null || echo "No artifacts found"
+
+      - name: Upload grammar archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: grammars
+          path: |
+            dist/*.tar.gz
+            dist/manifest.json
+          if-no-files-found: error
